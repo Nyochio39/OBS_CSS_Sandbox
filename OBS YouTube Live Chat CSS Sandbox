@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS YouTube Live Chat CSS Sandbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans Thai"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            mint: {
+              400: '#7FE8D9',
+              500: '#43C6AC',
+              600: '#32A890',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Scrollbars for Dark Workbench */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Code Editor Line Numbers & Textarea Sync */
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      overflow: hidden;
+    }
+    #line-numbers {
+      user-select: none;
+      text-align: right;
+      padding: 16px 10px 16px 6px;
+      line-height: 1.55;
+      font-size: 13px;
+      overflow: hidden;
+    }
+    #css-editor {
+      padding: 16px;
+      line-height: 1.55;
+      font-size: 13px;
+      tab-size: 2;
+      -moz-tab-size: 2;
+      resize: none;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    /* Preview Stage Backgrounds */
+    .stage-checkerboard {
+      background-color: #1e293b;
+      background-image:
+        linear-gradient(45deg, #283548 25%, transparent 25%),
+        linear-gradient(-45deg, #283548 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #283548 75%),
+        linear-gradient(-45deg, transparent 75%, #283548 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+    .stage-dark {
+      background: radial-gradient(circle at center, #1f1c2c 0%, #0d0c13 100%);
+    }
+    .stage-pink {
+      background: linear-gradient(135deg, #fff0f3 0%, #ffe3ec 55%, #f8d7da 100%);
+    }
+    .stage-chroma {
+      background-color: #00ff00;
+    }
+
+    /* Range Slider Styling */
+    input[type="range"] {
+      accent-color: #43C6AC;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- =====================================================================
+       TOP HEADER BAR
+       ===================================================================== -->
+  <header class="h-14 bg-slate-900/95 border-b border-slate-800 px-4 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#43C6AC] to-[#7FE8D9] flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-teal-500/20">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">OBS YouTube Live Chat CSS Sandbox</h1>
+          <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#43C6AC]/15 text-[#7FE8D9] border border-[#43C6AC]/30">
+            Chat v2.0 Simulator
+          </span>
+        </div>
+        <p class="hidden md:block text-xs text-slate-400">เขียนและทดสอบ Custom CSS สำหรับ OBS Browser Source พร้อมจำลองโครงสร้าง DOM ของ YouTube 100%</p>
+      </div>
+    </div>
+
+    <!-- Global Quick Actions -->
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="loadPresetTemplate('rose')" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 border border-pink-500/30 transition">
+        <span>🌸</span> ธีม Rose Vintage
+      </button>
+      <button type="button" onclick="loadPresetTemplate('cyber')" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 transition">
+        <span>💎</span> ธีม Mint Neon
+      </button>
+      <button type="button" onclick="copyCssForObs()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-[#43C6AC] to-[#7FE8D9] hover:opacity-95 active:scale-95 text-slate-950 shadow-md shadow-teal-500/20 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        Copy CSS for OBS
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN SPLIT WORKBENCH
+       ===================================================================== -->
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- ===================================================================
+         LEFT PANEL: CUSTOM CSS EDITOR
+         =================================================================== -->
+    <section class="w-full lg:w-[48%] h-1/2 lg:h-full flex flex-col bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800">
+      <!-- Editor Toolbar -->
+      <div class="bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#43C6AC] animate-pulse"></span>
+            custom-chat.css
+          </span>
+          <span id="save-status" class="text-[11px] text-slate-500">บันทึกอัตโนมัติ</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Auto-apply toggle -->
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs text-slate-300 bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700">
+            <input id="auto-apply-toggle" type="checkbox" checked class="rounded accent-[#43C6AC] cursor-pointer" />
+            <span>Auto-Apply</span>
+          </label>
+
+          <!-- Manual Apply Button -->
+          <button type="button" onclick="applyUserCss(true)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-[#7FE8D9] border border-slate-700 transition">
+            ▶ Apply CSS
+          </button>
+
+          <!-- Reset Button -->
+          <button type="button" onclick="resetToDefaultTemplate()" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800/70 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800/60 transition" title="รีเซ็ตกลับเป็นค่าเริ่มต้น">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Selector Reference Chips (Click to insert at cursor) -->
+      <div class="bg-slate-950/60 border-b border-slate-800/80 px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto shrink-0">
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 shrink-0">แทรก Selector:</span>
+        <button type="button" onclick="insertSelector('yt-live-chat-text-message-renderer')" class="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-[#7FE8D9] border border-slate-700/80 transition">
+          yt-live-chat-text-message-renderer
+        </button>
+        <button type="button" onclick="insertSelector('#author-name')" class="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-pink-300 border border-slate-700/80 transition">
+          #author-name
+        </button>
+        <button type="button" onclick="insertSelector('#message')" class="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-pink-300 border border-slate-700/80 transition">
+          #message
+        </button>
+        <button type="button" onclick="insertSelector('#content')" class="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-amber-300 border border-slate-700/80 transition">
+          #content
+        </button>
+        <button type="button" onclick="insertSelector('yt-live-chat-paid-message-renderer')" class="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300 border border-slate-700/80 transition">
+          yt-live-chat-paid-message-renderer
+        </button>
+        <button type="button" onclick="insertSelector('yt-live-chat-membership-item-renderer')" class="shrink-0 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-emerald-300 border border-slate-700/80 transition">
+          yt-live-chat-membership-item-renderer
+        </button>
+      </div>
+
+      <!-- Code Editor Body -->
+      <div class="flex-1 editor-grid bg-[#0b1120] relative">
+        <div id="line-numbers" class="bg-slate-900/70 text-slate-600 font-mono border-r border-slate-800/80">1</div>
+        <textarea
+          id="css-editor"
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          autocorrect="off"
+          placeholder="/* พิมพ์หรือวางโค้ด Custom CSS สำหรับ OBS ที่นี่... */"
+          class="w-full h-full bg-transparent text-slate-100 font-mono focus:outline-none selection:bg-[#43C6AC]/30"
+        ></textarea>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         RIGHT PANEL: OBS LIVE PREVIEW STAGE + MESSAGE SPAWNER
+         =================================================================== -->
+    <section class="w-full lg:w-[52%] h-1/2 lg:h-full flex flex-col bg-slate-950 overflow-hidden">
+
+      <!-- Stage Top Control Toolbar -->
+      <div class="bg-slate-900/90 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <!-- 1. Background Switcher -->
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-medium text-slate-400 mr-1">พื้นหลัง:</span>
+          <button type="button" onclick="setStageBackground('stage-checkerboard', this)" class="stage-bg-btn active-stage px-2 py-1 rounded-md text-[11px] font-medium bg-slate-800 text-[#7FE8D9] border border-[#43C6AC] transition" title="โปร่งใส (Checkerboard)">
+            โปร่งใส
+          </button>
+          <button type="button" onclick="setStageBackground('stage-dark', this)" class="stage-bg-btn px-2 py-1 rounded-md text-[11px] font-medium bg-slate-800/60 text-slate-300 border border-slate-700 hover:bg-slate-800 transition" title="หน้าจอสตรีมโทนมืด">
+            มืด
+          </button>
+          <button type="button" onclick="setStageBackground('stage-pink', this)" class="stage-bg-btn px-2 py-1 rounded-md text-[11px] font-medium bg-slate-800/60 text-slate-300 border border-slate-700 hover:bg-slate-800 transition" title="หน้าจอโทนชมพูพาสเทล">
+            ชมพูอ่อน
+          </button>
+          <button type="button" onclick="setStageBackground('stage-chroma', this)" class="stage-bg-btn px-2 py-1 rounded-md text-[11px] font-medium bg-slate-800/60 text-slate-300 border border-slate-700 hover:bg-slate-800 transition" title="Chroma Key สีเขียว (#00FF00)">
+            Chroma
+          </button>
+        </div>
+
+        <!-- 2. Width Presets & Slider -->
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-medium text-slate-400 hidden sm:inline">กว้าง:</span>
+          <input id="width-slider" type="range" min="280" max="650" value="440" oninput="setPreviewWidth(this.value + 'px')" class="w-20 sm:w-24 cursor-pointer" />
+          <span id="width-label" class="text-[11px] font-mono text-[#7FE8D9] w-11 text-right">440px</span>
+          <div class="hidden xl:flex items-center gap-1">
+            <button type="button" onclick="setPreviewWidth('350px', 350)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300 border border-slate-700">350</button>
+            <button type="button" onclick="setPreviewWidth('440px', 440)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300 border border-slate-700">440</button>
+            <button type="button" onclick="setPreviewWidth('100%', 650)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-mono text-slate-300 border border-slate-700">100%</button>
+          </div>
+        </div>
+
+        <!-- 3. Override display:none on Membership / Superchat -->
+        <label class="inline-flex items-center gap-1.5 cursor-pointer bg-slate-800/90 hover:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 text-[11px] text-slate-200 transition" title="บังคับแสดงการ์ด Member / Superchat / Gift แม้ใน CSS จะซ่อนไว้">
+          <input id="override-hidden-toggle" type="checkbox" onchange="toggleForceShowSpecial(this.checked)" class="rounded accent-pink-400 cursor-pointer" />
+          <span>แสดงการ์ด Member/Supa</span>
+        </label>
+      </div>
+
+      <!-- Isolated OBS Browser Source Preview Viewport -->
+      <div id="preview-stage" class="flex-1 stage-checkerboard p-3 sm:p-5 flex items-center justify-center overflow-hidden relative transition-all duration-200">
+        <!-- OBS Frame Container -->
+        <div id="obs-frame-wrapper" style="width: 440px;" class="h-full max-w-full relative rounded-2xl border border-dashed border-white/30 shadow-2xl overflow-hidden flex flex-col transition-[width] duration-150">
+          <div class="absolute top-2 right-2.5 z-20 pointer-events-none px-2 py-0.5 rounded-md bg-slate-950/65 backdrop-blur-xs text-[10px] font-mono text-slate-200 border border-white/10">
+            OBS Browser Source
+          </div>
+
+          <!-- Isolated Iframe so user's body / visibility:hidden / @import CSS behaves 100% identically to OBS -->
+          <iframe
+            id="obs-preview-frame"
+            title="YouTube Live Chat OBS Simulator"
+            class="w-full h-full border-0 bg-transparent"
+          ></iframe>
+        </div>
+      </div>
+
+      <!-- Interactive Message Spawner Bar (Bottom) -->
+      <div class="bg-slate-900 border-t border-slate-800 p-2.5 sm:p-3 shrink-0">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <!-- Role & Author -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <select id="spawn-role" class="bg-slate-800 text-slate-200 text-xs rounded-lg px-2.5 py-2 border border-slate-700 focus:outline-none focus:border-[#43C6AC]">
+              <option value="">Viewer (ทั่วไป)</option>
+              <option value="member" selected>Member (สมาชิก)</option>
+              <option value="moderator">Moderator (ผู้ดูแล)</option>
+              <option value="owner">Owner (เจ้าของช่อง)</option>
+            </select>
+            <input
+              id="spawn-author"
+              type="text"
+              value="Sakura 🌸"
+              placeholder="ชื่อผู้ใช้"
+              class="w-28 sm:w-32 bg-slate-800 text-slate-100 text-xs rounded-lg px-2.5 py-2 border border-slate-700 focus:outline-none focus:border-[#43C6AC]"
+            />
+          </div>
+
+          <!-- Message Input -->
+          <div class="flex-1 flex items-center gap-1.5">
+            <input
+              id="spawn-message"
+              type="text"
+              placeholder="พิมพ์ข้อความทดสอบแชท แล้วกด Enter หรือปุ่มส่ง..."
+              onkeydown="if(event.key==='Enter') spawnTextMessage()"
+              class="flex-1 bg-slate-800 text-slate-100 text-xs rounded-lg px-3 py-2 border border-slate-700 focus:outline-none focus:border-[#43C6AC]"
+            />
+            <button type="button" onclick="spawnTextMessage()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-[#43C6AC] hover:bg-[#32A890] active:scale-95 text-slate-950 transition shrink-0">
+              + แชท
+            </button>
+          </div>
+
+          <!-- Special Cards & Clear Buttons -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="spawnSuperchat()" class="px-2.5 py-2 rounded-lg text-xs font-medium bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/30 transition" title="จำลอง Superchat">
+              + Supa
+            </button>
+            <button type="button" onclick="spawnMembership()" class="px-2.5 py-2 rounded-lg text-xs font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition" title="จำลอง New Member">
+              + Member
+            </button>
+            <button type="button" onclick="clearSimulatedChat()" class="px-2.5 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="ล้างข้อความในหน้าจอจำลอง">
+              ล้าง
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-16 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 text-white border border-[#43C6AC]/50 shadow-xl shadow-black/40 px-4 py-2.5 rounded-xl flex items-center gap-2 text-xs font-medium">
+    <span class="w-2 h-2 rounded-full bg-[#43C6AC]"></span>
+    <span id="toast-text">คัดลอกโค้ด CSS สำเร็จแล้ว!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT STARTER CSS TEMPLATES
+    // =========================================================================
+    const ROSE_VINTAGE_CSS = `/**********************************************************************
+ * OBS YouTube Live Chat Custom CSS (Rose Vintage & Mincho Theme)
+ * ปรับแต่งสี ฟอนต์ และอนิเมชันได้ทันทีในช่องนี้
+ **********************************************************************/
+
+@import url("https://fonts.googleapis.com/css2?family=Hachi+Maru+Pop:wght@400&family=Noto+Color+Emoji&display=swap");
+@import url("https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css");
+@import url('https://fonts.googleapis.com/css2?family=Bad+Script&family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Kaisei+Opti&family=Zen+Old+Mincho&display=swap');
+
+/* ตัวแปรสีหลัก (แก้ไขสีง่ายๆ จากตรงนี้) */
+body {
+  overflow: hidden;
+  --author-name-color: #2b1d1d;
+  --owner-name-color: #9e2a2b;
+  --moderator-name-color: #3d5a80;
+  --member-name-color: #6d3b47;
+  --message-color: rgb(85, 61, 61);
+  --message-border-color: #774040;
+  --sidebar-color: #f08f8f;
+  --odd-sidebar-color: #e7b9b9;
+}
+
+/* พื้นหลังโปร่งใสสำหรับ OBS */
+yt-live-chat-renderer {
+  visibility: hidden !important;
+}
+yt-live-chat-renderer * {
+  visibility: initial !important;
+}
+yt-live-chat-text-message-renderer,
+yt-live-chat-text-message-renderer[is-highlighted],
+yt-live-chat-text-message-renderer[author-type="owner"],
+yt-live-chat-text-message-renderer[author-type="moderator"],
+yt-live-chat-text-message-renderer[author-type="member"],
+yt-live-chat-author-chip #author-name {
+  background-color: transparent !important;
+}
+
+/* ซ่อน Header, ช่องพิมพ์แชท, Scrollbar, รูปโปรไฟล์ และเวลา */
+#panel-pages,
+yt-live-chat-message-input-renderer,
+yt-live-chat-header-renderer,
+yt-live-chat-ticker-renderer,
+yt-img-shadow#author-photo,
+yt-live-chat-text-message-renderer #author-badges,
+yt-live-chat-text-message-renderer #chat-badges,
+yt-live-chat-text-message-renderer #timestamp {
+  display: none !important;
+}
+
+yt-live-chat-item-list-renderer #items,
+yt-live-chat-item-list-renderer #item-scroller {
+  overflow: hidden !important;
+}
+
+/* ระยะห่างแต่ละข้อความ */
+yt-live-chat-text-message-renderer {
+  padding: 2.5px 4px !important;
+  animation: fadeInUp 0.8s ease;
+}
+
+/* กล่องข้อความหลัก (#content) */
+yt-live-chat-text-message-renderer #content {
+  position: relative;
+  left: 0px !important;
+  margin-bottom: 18px !important;
+  overflow: visible !important;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.25) 100%);
+  border: 1px solid var(--message-border-color) !important;
+  width: 100% !important;
+  min-width: 250px !important;
+  z-index: 1;
+}
+
+/* แถบสีด้านซ้ายสลับบรรทัดคี่ / คู่ */
+yt-live-chat-text-message-renderer:nth-child(odd) #content::before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 100%;
+  background-color: var(--odd-sidebar-color);
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+
+yt-live-chat-text-message-renderer:nth-child(even) #content::before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 100%;
+  background-color: var(--sidebar-color);
+  top: 0;
+  left: 0;
+  z-index: 1;
+}
+
+/* ไอคอนกิ๊บหมุนดุ๊กดิ๊กมุมขวาบน */
+yt-live-chat-text-message-renderer #content::after {
+  content: "";
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  top: 6px;
+  right: 8px;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cGF0aCBmaWxsPSIjNzc0MDQwIiBkPSJNMjI0IDE2NGEyMCAyMCAwIDAgMS0yMC0yMFY2NGE1MiA1MiAwIDAgMC0xMDQgwdjEySDc2LjUzYTEyLjA2IDEyLjA2IDAgMCAwLTEwLjI5IDUuODNMNDUuNzEgMTE2YTEyIDEyIDAgMCAwLTEuNzEgNi4yMlYyMTZhMTIgMTIgMCAwIDAgMTIgMTJoOTZhMTIgMTIgMCAwIDAgMTItMTJ2LTkzLjc4YTEyIDEyIDAgMCAwLTEuNzEtNi4xOGwtMjAuNTMtMzQuMjFBMTIuMDYgMTIuMDYgMCAwIDAgMTMxLjQ3IDc2SDEwOFY2NGE0NCA0NCAwIDAgMSA4OCAwdjgwYTI4IDI4IDAgMCAwIDI4IDI4YTQgNCAwIDAgMCAwLThtLTkyLjUzLTgwYTQgNCAwIDAgMSAzLjQzIDEuOTRsMjAuNTMgMzQuMjJhNCA0IDAgMCAxIC41NyAyLjA2VjIxNmE0IDQgMCAwIDEtNCA0SDU2YTQgNCAwIDAgMS00LTR2LTkzLjc4YTQgNCAwIDAgMSAuNTctMi4wNkw3My4xIDg1Ljk0QTQgNCAwIDAgMSA3Ni41MyA4NEgxMDB2NTJhNCA0IDAgMCAwIDggMFY4NFoiLz48L3N2Zz4=");
+  background-size: contain;
+  background-repeat: no-repeat;
+  z-index: 10;
+  animation: rotateAnim 6s ease infinite;
+}
+
+@keyframes rotateAnim {
+  0%, 100% { transform: rotate(0deg); }
+  20%, 60% { transform: rotate(-10deg); }
+  30%, 70% { transform: rotate(10deg); }
+}
+
+/* ชื่อช่องผู้ส่ง (#author-name) */
+yt-live-chat-text-message-renderer #author-name {
+  position: relative;
+  top: 8px;
+  color: var(--author-name-color) !important;
+  font-family: "EB Garamond", "Kaisei Opti", serif;
+  font-size: 18px !important;
+  line-height: 24px !important;
+  font-weight: 900 !important;
+  padding: 0px 20px 4px 20px;
+}
+
+yt-live-chat-text-message-renderer #author-name[type="owner"],
+yt-live-chat-text-message-renderer #author-name.owner {
+  color: var(--owner-name-color) !important;
+}
+yt-live-chat-text-message-renderer #author-name[type="moderator"],
+yt-live-chat-text-message-renderer #author-name.moderator {
+  color: var(--moderator-name-color) !important;
+}
+yt-live-chat-text-message-renderer #author-name[type="member"],
+yt-live-chat-text-message-renderer #author-name.member {
+  color: var(--member-name-color) !important;
+}
+
+/* ข้อความแชท (#message) */
+yt-live-chat-text-message-renderer #message,
+yt-live-chat-text-message-renderer #message * {
+  color: var(--message-color) !important;
+  font-family: "EB Garamond", "Zen Old Mincho", serif;
+  font-size: 16px !important;
+  line-height: 22px !important;
+  font-weight: 700 !important;
+}
+
+yt-live-chat-text-message-renderer #message {
+  display: block !important;
+  letter-spacing: 1.6px !important;
+  padding: 8px 36px 10px 20px !important;
+  animation: fadeInLeft 0.7s ease forwards;
+}
+
+/* ไอคอนดอกไม้ตกแต่งมุมขวาล่าง */
+yt-live-chat-text-message-renderer #message::after {
+  content: "";
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  bottom: 4px;
+  right: 12px;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cGF0aCBmaWxsPSIjZmZhOWJhIiBkPSJNNDc1LjUzOSAxOTguNDI1Yy0yLjAwNy01LjkwNCAyLjE1Ni0xMy4zODIgMTAuNzcyLTIxLjEzN2MzLjQ0LTMuMDk2IDMuODg5LTguMzA1IDEuMTczLTEyLjA1MmMtMjMuNTk4LTMyLjU0Ni02NS45NzctNDguMzEtMTA2LjcwNC0zNi4yMTVhOTguMDUgOTguMDUgMCAwIDAtMTUuOTkxIDYuMzE0Yy02LjY0OSAzLjMyOC0xNC4yMzktMi4zMzUtMTIuOTQ3LTkuNjU3YTk4LjEwNyA5OC4xMDcgMCAwIDAgMS40ODctMTcuMDU1YzAtNDQuNjE5LTI5Ljk3NS04Mi4yMzEtNzAuODg1LTkzLjgxMWMtNC41MTMtMS4yNzgtOS4yMiAxLjEzNC0xMC45MjMgNS41MDVjLTQuNzE3IDEyLjEwMS0xMC44NCAxOS40MTEtMTcuNTMzIDE5LjQxMWMtNi41NTEgMC0xMi41NTUtNy4wMDMtMTcuMjI5LTE4LjY0NmMtMS43NTktNC4zOC02LjY2OS02LjYzNC0xMS4xNTctNS4xNzJjLTM5LjA0NCAxMi43MjQtNjcuMjYxIDQ5LjQyMS02Ny4yNjEgOTIuNzEyYzAgNS43OTguNTA2IDExLjQ3OSAxLjQ3NyAxNi45OTljMS4yODcgNy4zMTYtNi4yOTMgMTIuOTcyLTEyLjk0IDkuNjU1YTk4LjA5MiA5OC4wOTIgMCAwIDAtMTUuODc1LTYuMjU2Yy00NC4wNDMtMTMuMDgtOTAuMDE0IDYuNDItMTEyLjA4MSA0NC40ODljLTIuMzU0IDQuMDYxLTEuMjA0IDkuMjI1IDIuNjE0IDExLjk1N2MxMC44MTIgNy43MzggMTYuNTI0IDE1LjY0NiAxNC44MDIgMjIuMjE1Yy0xLjY2OCA2LjM2Mi0xMC4wMjMgMTAuNDAzLTIyLjU1NCAxMS45NjFjLTQuNzQ0LjU5LTguMTQ4IDQuODYzLTcuODE0IDkuNjMyYzIuNzU2IDM5LjM4NCAyOS40NDMgNzQuNzYzIDY5LjUyIDg2LjY2NWE5OC4xNDYgOTguMTQ2IDAgMCAwIDE0LjQzOCAzLjEzM2M3LjIyMiAxLjAwNCAxMC4zNDkgOS42OCA1LjQyNyAxNS4wNmE5OC4xOTIgOTguMTkyIDAgMCAwLTkuMTIxIDExLjYyM0M2MC4xOCAzODQuNjM1IDY1LjgxNyA0MzUuNDcgOTcuMTEgNDY3Ljc4OGMyLjcwMiAyLjc5MSA2LjkyMSAzLjU5NCAxMC40MjUgMS45MTZjNi44NzgtMy4yOTMgMTIuNjkzLTMuOTE1IDE2LjY3NS0xLjI2MWMzLjgzNSAyLjU1NiA1LjUxNSA3Ljg1MiA1LjI4MyAxNS4wNDNjLS4xMjYgMy45MDYgMi4zMTUgNy40NzUgNi4wMDkgOC43NDljNDAuODE4IDE0LjA3MyA4Ny41NDctLjM3NyAxMTIuNzE0LTM3LjkzNWwuMDg5LS4xMzNjMy42MzUtNS40NDQgMTEuNTM1LTUuNDQ0IDE1LjE3IDBsLjA4OS4xMzNjMjcuNTkxIDQxLjE3NCA4MS4wOTYgNTQuNTc5IDEyNC4zMTYgMzMuMDczYzMuNTc2LTEuNzc5IDUuNTEyLTUuNzE4IDQuODUzLTkuNjU3Yy0xLjQ1Ni04LjY5OC0uMzE2LTE1LjI1NSAzLjg0OC0xOC40NTVjMy44MjktMi45NDMgOS43NDMtMi42ODQgMTYuOTEzLjIxMWMzLjgzMiAxLjU0NyA4LjI2OS4yNjUgMTAuNjU2LTMuMTA5YzIyLjY3NS0zMi4wNSAyNC41NTQtNzYuMDUxIDEuMzk3LTExMC42MDdhOTguMTkyIDk4LjE5MiAwIDAgMC05LjEyMS0xMS42MjNjLTQuOTIyLTUuMzgtMS43OTYtMTQuMDU2IDUuNDI3LTE1LjA2YTk4LjE0NiA5OC4xNDYgMCAwIDAgMTQuNDM4LTMuMTMzYzQ0LjEwMy0xMy4wOTggNzEuOTk1LTU0LjYyNiA2OS42MTgtOTguNjM3Yy0uMjQ3LTQuNTczLTMuODE2LTguMzI3LTguMzg0LTguNjQ2Yy0xMS44NjQtLjgzLTE5Ljk0Ni00LjIzMy0yMS45ODYtMTAuMjMyeiIvPjxjaXJjbGUgY3g9IjI1NS44MzUiIGN5PSIyNjcuNzk4IiByPSIzMC4xNjUiIGZpbGw9IiNmZmQ0NjkiLz48L3N2Zz4=");
+  background-size: contain;
+  background-repeat: no-repeat;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+@keyframes fadeInLeft {
+  0% { opacity: 0; transform: translateX(-24px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+/* การ์ด Membership & Superchat (เปิดสวิตช์ "แสดงการ์ด Member/Supa" ด้านบนขวาเพื่อดูตัวอย่าง) */
+#card.yt-live-chat-membership-item-renderer {
+  background: linear-gradient(to right, rgba(255, 255, 255, 0.98) 0%, rgba(255, 240, 245, 0.85) 100%) !important;
+  border: 1px solid var(--message-border-color) !important;
+  padding: 10px 16px !important;
+}
+.yt-live-chat-membership-item-renderer #author-name {
+  color: var(--author-name-color) !important;
+  font-family: "EB Garamond", "Zen Old Mincho", serif;
+  font-weight: 800 !important;
+  font-size: 17px !important;
+}
+#header-subtext.yt-live-chat-membership-item-renderer,
+div#message.yt-live-chat-membership-item-renderer {
+  color: var(--message-color) !important;
+  font-family: "EB Garamond", "Zen Old Mincho", serif;
+  font-size: 14px !important;
+}
+
+yt-live-chat-paid-message-renderer[is-v2-style] #card.yt-live-chat-paid-message-renderer {
+  background-color: #ffdeeb !important;
+  border-radius: 12px !important;
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px #fcc2d7;
+  overflow: hidden;
+}
+yt-live-chat-paid-message-renderer[is-v2-style] #header.yt-live-chat-paid-message-renderer {
+  padding: 10px 18px !important;
+  border-bottom: 1px solid rgba(119, 64, 64, 0.3) !important;
+}
+yt-live-chat-paid-message-renderer[is-v2-style] #single-line {
+  display: flex;
+  justify-content: space-between;
+  font-family: "Hachi Maru Pop", sans-serif;
+  color: #524747 !important;
+  font-weight: 700;
+}
+yt-live-chat-paid-message-renderer[is-v2-style] #content {
+  background: linear-gradient(to bottom, #ffdeeb, #ffffff) !important;
+  padding: 10px 18px !important;
+  color: #524747 !important;
+  font-family: "Zen Old Mincho", serif;
+  font-weight: 700;
+}
+
+/* ซ่อนการ์ดพิเศษตามค่าเริ่มต้นของเทมเพลตต้นฉบับ */
+yt-live-chat-membership-item-renderer,
+ytd-sponsorships-live-chat-header-renderer,
+yt-live-chat-paid-message-renderer {
+  display: none !important;
+}
+`;
+
+    const MINT_NEON_CSS = `/**********************************************************************
+ * OBS YouTube Live Chat Custom CSS (Mint & Cyan Glass Theme)
+ **********************************************************************/
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&family=Quicksand:wght@600;700&display=swap');
+
+body {
+  overflow: hidden;
+  --accent-mint: #43C6AC;
+  --accent-cyan: #7FE8D9;
+  --card-bg: rgba(15, 23, 42, 0.85);
+}
+
+yt-live-chat-renderer {
+  visibility: hidden !important;
+}
+yt-live-chat-renderer * {
+  visibility: initial !important;
+}
+
+#panel-pages,
+yt-live-chat-message-input-renderer,
+yt-live-chat-header-renderer,
+yt-live-chat-ticker-renderer,
+yt-live-chat-text-message-renderer #timestamp,
+yt-live-chat-text-message-renderer #author-badges,
+yt-live-chat-text-message-renderer #chat-badges {
+  display: none !important;
+}
+
+yt-live-chat-text-message-renderer {
+  background: transparent !important;
+  padding: 4px 6px !important;
+  animation: popSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes popSlideIn {
+  0% { opacity: 0; transform: translateY(16px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+yt-img-shadow#author-photo {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  margin-right: 10px !important;
+  border: 2px solid var(--accent-cyan) !important;
+  box-shadow: 0 0 10px rgba(127, 232, 217, 0.4);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+yt-live-chat-text-message-renderer #content {
+  background: var(--card-bg) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(127, 232, 217, 0.35) !important;
+  border-left: 4px solid var(--accent-mint) !important;
+  border-radius: 14px !important;
+  padding: 8px 14px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  width: 100%;
+}
+
+yt-live-chat-text-message-renderer #author-name {
+  font-family: "Quicksand", "Noto Sans Thai", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: var(--accent-cyan) !important;
+  background: transparent !important;
+  margin-bottom: 2px;
+}
+
+yt-live-chat-text-message-renderer #author-name[type="owner"] {
+  color: #fde047 !important;
+}
+yt-live-chat-text-message-renderer #author-name[type="moderator"] {
+  color: #60a5fa !important;
+}
+yt-live-chat-text-message-renderer #author-name[type="member"] {
+  color: #f472b6 !important;
+}
+
+yt-live-chat-text-message-renderer #message,
+yt-live-chat-text-message-renderer #message * {
+  font-family: "Noto Sans Thai", sans-serif !important;
+  font-size: 15px !important;
+  line-height: 1.45 !important;
+  color: #f8fafc !important;
+}
+
+/* Superchat & Membership */
+yt-live-chat-paid-message-renderer[is-v2-style] #card {
+  background: linear-gradient(135deg, #0f766e 0%, #115e59 100%) !important;
+  border: 1px solid #7FE8D9 !important;
+  border-radius: 14px !important;
+  color: #ffffff !important;
+  padding: 10px 14px !important;
+}
+yt-live-chat-paid-message-renderer #single-line {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  color: #7FE8D9 !important;
+  margin-bottom: 4px;
+}
+yt-live-chat-membership-item-renderer #card {
+  background: linear-gradient(135deg, rgba(67, 198, 172, 0.25), rgba(15, 23, 42, 0.9)) !important;
+  border: 1px solid #43C6AC !important;
+  border-radius: 14px !important;
+  padding: 10px 14px !important;
+  color: #ecfdf5 !important;
+}
+`;
+
+    // =========================================================================
+    // 2. DOM & STATE INITIALIZATION
+    // =========================================================================
+    const STORAGE_KEY = 'obs_yt_chat_custom_css_v1';
+    const editorEl = document.getElementById('css-editor');
+    const lineNumbersEl = document.getElementById('line-numbers');
+    const previewFrame = document.getElementById('obs-preview-frame');
+    const autoApplyCheckbox = document.getElementById('auto-apply-toggle');
+    const saveStatusEl = document.getElementById('save-status');
+
+    let iframeReady = false;
+    let debounceTimer = null;
+
+    // Build authentic YouTube Live Chat iframe srcdoc
+    function initPreviewIframe() {
+      const srcdoc = `<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <style id="youtube-default-base">
+    /* Base YouTube Polymer Structural Layout */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      box-sizing: border-box;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    yt-live-chat-app,
+    yt-live-chat-renderer,
+    yt-live-chat-item-list-renderer {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+    yt-live-chat-item-list-renderer #item-scroller {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 14px 16px 20px 16px;
+      overflow-y: auto;
+    }
+    yt-live-chat-item-list-renderer #items {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+    yt-live-chat-text-message-renderer {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      position: relative;
+      width: 100%;
+    }
+    yt-live-chat-text-message-renderer #content {
+      display: flex;
+      flex-direction: column;
+    }
+    yt-live-chat-author-chip {
+      display: inline-flex;
+      align-items: center;
+    }
+    yt-live-chat-membership-item-renderer,
+    yt-live-chat-paid-message-renderer,
+    yt-live-chat-paid-sticker-renderer {
+      display: block;
+      width: 100%;
+      margin: 4px 0;
+    }
+    yt-live-chat-membership-item-renderer #card,
+    yt-live-chat-paid-message-renderer #card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+    yt-img-shadow#author-photo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #43C6AC, #f472b6);
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+    yt-img-shadow#author-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+  </style>
+
+  <!-- USER CUSTOM CSS INJECTED HERE -->
+  <style id="user-custom-css"></style>
+
+  <!-- OPTIONAL OVERRIDE TO REVEAL HIDDEN CARDS -->
+  <style id="simulator-override-css"></style>
+</head>
+<body>
+  <yt-live-chat-app>
+    <yt-live-chat-renderer>
+      <yt-live-chat-header-renderer></yt-live-chat-header-renderer>
+      <yt-live-chat-ticker-renderer></yt-live-chat-ticker-renderer>
+
+      <yt-live-chat-item-list-renderer>
+        <div id="item-scroller">
+          <div id="items"></div>
+        </div>
+      </yt-live-chat-item-list-renderer>
+
+      <yt-live-chat-message-input-renderer></yt-live-chat-message-input-renderer>
+    </yt-live-chat-renderer>
+  </yt-live-chat-app>
+</body>
+</html>`;
+
+      previewFrame.onload = () => {
+        iframeReady = true;
+        applyUserCss(false);
+        populateInitialMessages();
+        const isForceShow = document.getElementById('override-hidden-toggle').checked;
+        toggleForceShowSpecial(isForceShow);
+      };
+      previewFrame.srcdoc = srcdoc;
+    }
+
+    // =========================================================================
+    // 3. CSS INJECTION & EDITOR LINE NUMBERS
+    // =========================================================================
+    function applyUserCss(showFeedback = false) {
+      const cssCode = editorEl.value;
+      try {
+        localStorage.setItem(STORAGE_KEY, cssCode);
+        saveStatusEl.textContent = 'บันทึกแล้ว';
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+
+      if (iframeReady && previewFrame.contentDocument) {
+        const styleTag = previewFrame.contentDocument.getElementById('user-custom-css');
+        if (styleTag) {
+          styleTag.textContent = cssCode;
+        }
+      }
+
+      if (showFeedback) {
+        showToast('อัปเดตสไตล์ CSS บนหน้าจอจำลองแล้ว');
+      }
+    }
+
+    function updateLineNumbers() {
+      const lines = editorEl.value.split('\n').length;
+      let numbersHtml = '';
+      for (let i = 1; i <= lines; i++) {
+        numbersHtml += i + '\n';
+      }
+      lineNumbersEl.textContent = numbersHtml;
+    }
+
+    editorEl.addEventListener('input', () => {
+      updateLineNumbers();
+      saveStatusEl.textContent = 'กำลังแก้ไข...';
+      if (autoApplyCheckbox.checked) {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => applyUserCss(false), 120);
+      }
+    });
+
+    editorEl.addEventListener('scroll', () => {
+      lineNumbersEl.scrollTop = editorEl.scrollTop;
+    });
+
+    // Support Tab key indentation inside textarea
+    editorEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = editorEl.selectionStart;
+        const end = editorEl.selectionEnd;
+        editorEl.value = editorEl.value.substring(0, start) + '  ' + editorEl.value.substring(end);
+        editorEl.selectionStart = editorEl.selectionEnd = start + 2;
+        updateLineNumbers();
+        if (autoApplyCheckbox.checked) applyUserCss(false);
+      }
+    });
+
+    function insertSelector(selectorText) {
+      const snippet = `\n${selectorText} {\n  \n}\n`;
+      const start = editorEl.selectionStart;
+      const end = editorEl.selectionEnd;
+      editorEl.value = editorEl.value.substring(0, start) + snippet + editorEl.value.substring(end);
+      editorEl.focus();
+      const cursorPos = start + selectorText.length + 5;
+      editorEl.selectionStart = editorEl.selectionEnd = cursorPos;
+      updateLineNumbers();
+      if (autoApplyCheckbox.checked) applyUserCss(false);
+    }
+
+    function loadPresetTemplate(type) {
+      editorEl.value = type === 'cyber' ? MINT_NEON_CSS : ROSE_VINTAGE_CSS;
+      updateLineNumbers();
+      applyUserCss(true);
+    }
+
+    function resetToDefaultTemplate() {
+      editorEl.value = ROSE_VINTAGE_CSS;
+      updateLineNumbers();
+      applyUserCss(true);
+    }
+
+    // Copy CSS using document.execCommand('copy') for iframe compatibility
+    function copyCssForObs() {
+      const tempArea = document.createElement('textarea');
+      tempArea.value = editorEl.value;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('คัดลอก CSS เรียบร้อย! นำไปวางใน OBS Custom CSS ได้เลย');
+      } catch (err) {
+        showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณากด Ctrl+A และ Ctrl+C');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    // =========================================================================
+    // 4. YOUTUBE LIVE CHAT DOM BUILDERS (INSIDE IFRAME)
+    // =========================================================================
+    function getIframeItemsContainer() {
+      if (!iframeReady || !previewFrame.contentDocument) return null;
+      return previewFrame.contentDocument.getElementById('items');
+    }
+
+    function trimOldItems(container) {
+      while (container && container.children.length > 10) {
+        container.removeChild(container.firstElementChild);
+      }
+    }
+
+    function createYoutubeTextNode(doc, { author, role, message, highlighted = false }) {
+      const renderer = doc.createElement('yt-live-chat-text-message-renderer');
+      if (role) renderer.setAttribute('author-type', role);
+      if (highlighted) renderer.setAttribute('is-highlighted', '');
+
+      const photo = doc.createElement('yt-img-shadow');
+      photo.id = 'author-photo';
+      photo.className = 'yt-live-chat-text-message-renderer';
+      photo.textContent = author.charAt(0).toUpperCase();
+
+      const content = doc.createElement('div');
+      content.id = 'content';
+
+      const timestamp = doc.createElement('span');
+      timestamp.id = 'timestamp';
+      timestamp.textContent = '02:07';
+
+      const authorChip = doc.createElement('yt-live-chat-author-chip');
+      const authorName = doc.createElement('span');
+      authorName.id = 'author-name';
+      authorName.className = `yt-live-chat-author-chip ${role}`.trim();
+      if (role) authorName.setAttribute('type', role);
+      authorName.textContent = author;
+
+      const badges = doc.createElement('span');
+      badges.id = 'chat-badges';
+      authorChip.appendChild(authorName);
+      authorChip.appendChild(badges);
+
+      const msg = doc.createElement('span');
+      msg.id = 'message';
+      msg.className = 'yt-live-chat-text-message-renderer';
+      msg.textContent = message;
+
+      content.appendChild(timestamp);
+      content.appendChild(authorChip);
+      content.appendChild(msg);
+
+      renderer.appendChild(photo);
+      renderer.appendChild(content);
+      return renderer;
+    }
+
+    function createYoutubeSuperchatNode(doc, { author, amount, message }) {
+      const renderer = doc.createElement('yt-live-chat-paid-message-renderer');
+      renderer.setAttribute('is-v2-style', '');
+
+      const card = doc.createElement('div');
+      card.id = 'card';
+      card.className = 'yt-live-chat-paid-message-renderer';
+
+      const header = doc.createElement('div');
+      header.id = 'header';
+      header.className = 'yt-live-chat-paid-message-renderer';
+
+      const singleLine = doc.createElement('div');
+      singleLine.id = 'single-line';
+      singleLine.className = 'yt-live-chat-paid-message-renderer';
+
+      const authorEl = doc.createElement('div');
+      authorEl.id = 'author-name';
+      authorEl.textContent = author;
+
+      const amountEl = doc.createElement('div');
+      amountEl.id = 'purchase-amount-column';
+      amountEl.className = 'yt-live-chat-paid-message-renderer';
+      amountEl.textContent = amount;
+
+      singleLine.appendChild(authorEl);
+      singleLine.appendChild(amountEl);
+      header.appendChild(singleLine);
+
+      const content = doc.createElement('div');
+      content.id = 'content';
+      content.className = 'yt-live-chat-paid-message-renderer';
+
+      const msgEl = doc.createElement('div');
+      msgEl.id = 'message';
+      msgEl.className = 'yt-live-chat-paid-message-renderer';
+      msgEl.textContent = message;
+
+      content.appendChild(msgEl);
+      card.appendChild(header);
+      card.appendChild(content);
+      renderer.appendChild(card);
+      return renderer;
+    }
+
+    function createYoutubeMembershipNode(doc, { author, subtext, message }) {
+      const renderer = doc.createElement('yt-live-chat-membership-item-renderer');
+      renderer.setAttribute('has-primary-header-text', '');
+
+      const card = doc.createElement('div');
+      card.id = 'card';
+      card.className = 'yt-live-chat-membership-item-renderer';
+
+      const header = doc.createElement('div');
+      header.id = 'header';
+      header.className = 'yt-live-chat-membership-item-renderer';
+
+      const headerContent = doc.createElement('div');
+      headerContent.id = 'header-content';
+      headerContent.className = 'yt-live-chat-membership-item-renderer';
+
+      const authorEl = doc.createElement('div');
+      authorEl.id = 'author-name';
+      authorEl.className = 'yt-live-chat-membership-item-renderer';
+      authorEl.textContent = author;
+
+      const subtextEl = doc.createElement('div');
+      subtextEl.id = 'header-subtext';
+      subtextEl.className = 'yt-live-chat-membership-item-renderer';
+      subtextEl.textContent = subtext;
+
+      headerContent.appendChild(authorEl);
+      headerContent.appendChild(subtextEl);
+      header.appendChild(headerContent);
+
+      const content = doc.createElement('div');
+      content.id = 'content';
+      content.className = 'yt-live-chat-membership-item-renderer';
+
+      const msgEl = doc.createElement('div');
+      msgEl.id = 'message';
+      msgEl.className = 'yt-live-chat-membership-item-renderer';
+      msgEl.textContent = message;
+
+      content.appendChild(msgEl);
+      card.appendChild(header);
+      card.appendChild(content);
+      renderer.appendChild(card);
+      return renderer;
+    }
+
+    function populateInitialMessages() {
+      const container = getIframeItemsContainer();
+      if (!container) return;
+      const doc = previewFrame.contentDocument;
+
+      const samples = [
+        { author: 'Aoi_chan', role: '', message: 'こんばんは！今日も配信楽しみにしてました〜！✨' },
+        { author: 'NongMim 🎀', role: 'member', message: 'สวัสดีค่าา วันนี้ธีมแชทน่ารักมากเลย โทนสีละมุนสุดๆ' },
+        { author: 'Mod_Ren', role: 'moderator', message: 'Welcome everyone! ทดสอบแสดงผลข้อความจากผู้ดูแลช่อง' },
+        { author: 'Luna Ch.', role: 'owner', message: 'ขอบคุณทุกคนที่แวะมาคุยกันในไลฟ์คืนนี้นะคะ ♡' }
+      ];
+
+      samples.forEach(item => container.appendChild(createYoutubeTextNode(doc, item)));
+      container.appendChild(createYoutubeMembershipNode(doc, {
+        author: 'Sora_Hoshizora',
+        subtext: 'メンバーシップへようこそ！ (สมาชิกใหม่)',
+        message: 'ยินดีที่ได้เป็นสมาชิกช่องนะคะ!'
+      }));
+      container.appendChild(createYoutubeSuperchatNode(doc, {
+        author: 'ChocoLover',
+        amount: '฿250.00',
+        message: 'ส่งกำลังใจให้สตรีมเมอร์ค่ะ สู้ๆ นะคะ 🍫✨'
+      }));
+    }
+
+    // =========================================================================
+    // 5. INTERACTIVE CONTROLS (SPAWNER, STAGE BG, WIDTH, OVERRIDE)
+    // =========================================================================
+    const randomPresets = [
+      'เสียงชัดภาพชัดค่าา วันนี้ร้องเพลงอะไรบ้างคะ?',
+      '初見です！雰囲気がとっても素敵ですね〜 ✨',
+      'Love this custom CSS layout! Looks super clean on OBS.',
+      'แวะมาส่งหัวใจให้รัวๆ เลยค่าา 💖',
+      'ลองพิมพ์ข้อความยาวๆ เพื่อทดสอบการตัดบรรทัดในกล่องแชท OBS Browser Source'
+    ];
+    let randomIdx = 0;
+
+    function spawnTextMessage() {
+      const container = getIframeItemsContainer();
+      if (!container) return;
+      const doc = previewFrame.contentDocument;
+
+      const role = document.getElementById('spawn-role').value;
+      const author = document.getElementById('spawn-author').value.trim() || 'Viewer_01';
+      const msgInput = document.getElementById('spawn-message');
+      let message = msgInput.value.trim();
+
+      if (!message) {
+        message = randomPresets[randomIdx % randomPresets.length];
+        randomIdx++;
+      } else {
+        msgInput.value = '';
+      }
+
+      container.appendChild(createYoutubeTextNode(doc, { author, role, message }));
+      trimOldItems(container);
+    }
+
+    function spawnSuperchat() {
+      const container = getIframeItemsContainer();
+      if (!container) return;
+      const doc = previewFrame.contentDocument;
+
+      const author = document.getElementById('spawn-author').value.trim() || 'Supporter_TH';
+      const message = document.getElementById('spawn-message').value.trim() || 'เลี้ยงขนมค่าา ขอบคุณสำหรับไลฟ์สนุกๆ นะคะ 🍰';
+      document.getElementById('spawn-message').value = '';
+
+      // Ensure user sees the card if currently hidden
+      const toggle = document.getElementById('override-hidden-toggle');
+      if (!toggle.checked) {
+        toggle.checked = true;
+        toggleForceShowSpecial(true);
+      }
+
+      container.appendChild(createYoutubeSuperchatNode(doc, { author, amount: '฿500.00', message }));
+      trimOldItems(container);
+    }
+
+    function spawnMembership() {
+      const container = getIframeItemsContainer();
+      if (!container) return;
+      const doc = previewFrame.contentDocument;
+
+      const author = document.getElementById('spawn-author').value.trim() || 'NewMember_Chan';
+      const message = document.getElementById('spawn-message').value.trim() || 'สมัครสมาชิกเรียบร้อยแล้วค่า ฝากตัวด้วยนะคะ!';
+      document.getElementById('spawn-message').value = '';
+
+      const toggle = document.getElementById('override-hidden-toggle');
+      if (!toggle.checked) {
+        toggle.checked = true;
+        toggleForceShowSpecial(true);
+      }
+
+      container.appendChild(createYoutubeMembershipNode(doc, {
+        author,
+        subtext: 'メンバーシップへようこそ！',
+        message
+      }));
+      trimOldItems(container);
+    }
+
+    function clearSimulatedChat() {
+      const container = getIframeItemsContainer();
+      if (container) container.innerHTML = '';
+    }
+
+    function setStageBackground(stageClass, btn) {
+      const stage = document.getElementById('preview-stage');
+      stage.classList.remove('stage-checkerboard', 'stage-dark', 'stage-pink', 'stage-chroma');
+      stage.classList.add(stageClass);
+
+      document.querySelectorAll('.stage-bg-btn').forEach(b => {
+        b.classList.remove('text-[#7FE8D9]', 'border-[#43C6AC]', 'bg-slate-800');
+        b.classList.add('text-slate-300', 'border-slate-700', 'bg-slate-800/60');
+      });
+      if (btn) {
+        btn.classList.remove('text-slate-300', 'border-slate-700', 'bg-slate-800/60');
+        btn.classList.add('text-[#7FE8D9]', 'border-[#43C6AC]', 'bg-slate-800');
+      }
+    }
+
+    function setPreviewWidth(widthCss, sliderVal) {
+      const wrapper = document.getElementById('obs-frame-wrapper');
+      const label = document.getElementById('width-label');
+      const slider = document.getElementById('width-slider');
+      wrapper.style.width = widthCss;
+      label.textContent = widthCss;
+      if (sliderVal !== undefined) {
+        slider.value = sliderVal;
+      }
+    }
+
+    function toggleForceShowSpecial(enabled) {
+      if (!iframeReady || !previewFrame.contentDocument) return;
+      const overrideStyle = previewFrame.contentDocument.getElementById('simulator-override-css');
+      if (!overrideStyle) return;
+
+      if (enabled) {
+        overrideStyle.textContent = `
+          yt-live-chat-membership-item-renderer,
+          ytd-sponsorships-live-chat-header-renderer,
+          yt-live-chat-paid-message-renderer {
+            display: block !important;
+            margin-top: 12px !important;
+            margin-bottom: 12px !important;
+          }
+        `;
+      } else {
+        overrideStyle.textContent = '';
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2600);
+    }
+
+    // Boot up
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedCss = localStorage.getItem(STORAGE_KEY);
+      editorEl.value = savedCss && savedCss.trim().length > 0 ? savedCss : ROSE_VINTAGE_CSS;
+      updateLineNumbers();
+      initPreviewIframe();
+    });
+  </script>
+</body>
+</html>```
